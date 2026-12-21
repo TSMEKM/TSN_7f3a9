@@ -1,0 +1,8 @@
+{
+  "name": "参加チェック",
+  "short_name": "参加チェック",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#263238"
+}
