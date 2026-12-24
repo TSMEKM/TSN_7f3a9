@@ -496,7 +496,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     var h = '<button type="button" data-t="all"' + (t === 'all' ? ' class="sel"' : '') + '>全体一覧</button>', i, c;
     for (i = 0; i < S.data.cols.events.length; i++) {
       c = S.data.cols.events[i];
-      h += '<button type="button" data-t="' + c + '"' + (t === String(c) ? ' class="sel"' : '') + '>' + esc(S.data.headers[c]) + '</button>';
+      h += '<button type="button" data-t="' + c + '"' + (t === String(c) ? ' class="sel"' : '') + '>' + esc(c === S.data.cols.kana ? 'マスター' : S.data.headers[c]) + '</button>';
     }
     h += '<button type="button" data-t="sum"' + (t === 'sum' ? ' class="sel sumtab"' : ' class="sumtab"') + '>集計</button>';
     $('tabs').innerHTML = h;
