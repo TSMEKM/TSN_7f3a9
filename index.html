@@ -31,6 +31,19 @@ button.sel { background: #1565c0; color: #fff; border-color: #0d47a1; font-weigh
 #tabs button { border-radius: 8px 8px 0 0; margin-right: 4px; min-height: 52px; font-size: 18px; background: #eceff1; }
 #tabs button.sel { background: #fff; color: #1565c0; border-color: #fff; border-bottom: 4px solid #1565c0; }
 
+#books { display: none; white-space: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; background: #37474f; padding: 6px 6px 6px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+#books button { margin-right: 6px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #546e7a; color: #fff; border-color: #78909c; }
+#books button.sel { background: #fff; color: #1565c0; border-color: #fff; font-weight: bold; }
+#tabs button.sumtab { margin-left: 12px; border-style: dashed; }
+#mbox input[type=text] { width: 100%; height: 48px; font-size: 18px; padding: 0 10px; border: 1px solid #90a4ae; border-radius: 8px; -webkit-user-select: text; user-select: text; -webkit-appearance: none; }
+table.sum td { height: 60px; }
+table.sum td.gn { position: -webkit-sticky; position: sticky; left: 0; z-index: 2; font-size: 20px; min-width: 140px; border-right: 2px solid #90a4ae; }
+table.sum td.num { text-align: center; font-size: 30px; font-weight: bold; }
+table.sum tr.total td { background: #cfd8dc; font-weight: bold; }
+.sumh { padding: 14px 10px 6px; font-size: 18px; font-weight: bold; color: #37474f; }
+#mbox p.info { font-size: 13px; color: #607d8b; }
+.nn { color: #78909c; font-style: italic; }
+.note { padding: 12px; text-align: center; color: #78909c; font-size: 14px; }
 #idx { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 6px; background: #eceff1; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
 #gyo { -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex; }
 #gyo button { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 44px; padding: 0; margin-right: 4px; font-size: 20px; }
@@ -44,20 +57,22 @@ button.sel { background: #1565c0; color: #fff; border-color: #0d47a1; font-weigh
 table { border-collapse: separate; border-spacing: 0; width: 100%; }
 th { position: -webkit-sticky; position: sticky; top: 0; z-index: 3; background: #455a64; color: #fff; padding: 8px; text-align: center; font-size: 16px; white-space: nowrap; }
 td { height: 56px; padding: 4px 10px; border-bottom: 1px solid #cfd8dc; border-right: 1px solid #eceff1; background: #fff; touch-action: manipulation; }
+td { white-space: nowrap; }
 tr:nth-child(even) td { background: #f5f7f8; }
 td.nm { position: -webkit-sticky; position: sticky; left: 0; z-index: 2; font-size: 20px; min-width: 150px; border-right: 2px solid #90a4ae; }
 td.nm small { display: block; font-size: 12px; color: #607d8b; }
 td.kn { font-size: 14px; color: #546e7a; white-space: nowrap; }
-td.mk { text-align: center; min-width: 96px; font-size: 26px; font-weight: bold; color: #b0bec5; }
-td.mk i { font-style: normal; font-size: 13px; font-weight: normal; color: #78909c; }
+td.mk { text-align: center; min-width: 96px; font-size: 18px; color: #37474f; }
 tr td.on { background: #43a047; color: #fff; }
 tr td.on small { color: #e8f5e9; }
 tr td.warn { background: #fdd835; color: #3e2723; }
 tr td.warn small { color: #5d4037; }
+table.evmode { table-layout: fixed; }
+table.evmode th, table.evmode td { width: 50%; overflow: hidden; text-overflow: ellipsis; }
 table.evmode td { height: 76px; }
-table.evmode td.nm { font-size: 26px; min-width: 240px; }
-table.evmode td.nm small { font-size: 15px; }
-table.evmode td.mk { font-size: 38px; width: 160px; }
+table.evmode td.nm { position: static; font-size: 26px; min-width: 0; }
+table.evmode td.nm small { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
+table.evmode td.mk { font-size: 24px; min-width: 0; }
 .empty { padding: 40px 20px; text-align: center; color: #607d8b; font-size: 20px; line-height: 1.8; }
 .empty button { min-height: 64px; font-size: 22px; margin-top: 16px; }
 
@@ -83,14 +98,16 @@ table.evmode td.mk { font-size: 38px; width: 160px; }
   <div id="top">
     <div id="counter"><span id="cLabel">全体</span><span id="cNum">0</span><span id="cUnit">人</span></div>
     <div id="actions">
-      <button id="bLoad" type="button">Excel読込</button>
+      <button id="bLoad" type="button">ファイル追加</button>
       <button id="bXlsx" type="button">xlsx保存</button>
       <button id="bCsv" type="button">CSV保存</button>
-      <button id="bSet" type="button">列設定</button>
+      <button id="bSet" type="button">ファイル名</button>
+      <button id="bAdd" type="button">＋人を追加</button>
       <button id="bUndo" type="button" disabled>↶ 元に戻す</button>
       <button id="bReset" type="button" class="danger">リセット</button>
     </div>
   </div>
+  <div id="books"></div>
   <div id="tabs"></div>
   <div id="idx"><div id="gyo"></div><input id="q" type="search" placeholder="氏名・フリガナ検索" autocomplete="off" autocorrect="off" autocapitalize="off"></div>
   <div id="sub"></div>
@@ -116,19 +133,26 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
 (function () {
   'use strict';
 
-  var KEY_DATA = 'evcheck.data.v1';
-  var KEY_CHK = 'evcheck.chk.v1';
+  var KEY_IDX = 'evcheck.books.v2';      // {cur, books:[{id,name}]}
+  var KEY_D = 'evcheck.d.';              // + id : 名簿データ
+  var KEY_C = 'evcheck.c.';              // + id : チェック状態
+  var OLD_D = 'evcheck.data.v1';         // 旧形式（単一ファイル）
+  var OLD_C = 'evcheck.chk.v1';
   var GYO = [['あ', 'あいうえお'], ['か', 'かきくけこ'], ['さ', 'さしすせそ'], ['た', 'たちつてと'], ['な', 'なにぬねの'],
     ['は', 'はひふへほ'], ['ま', 'まみむめも'], ['や', 'やゆよ'], ['ら', 'らりるれろ'], ['わ', 'わをん']];
   var OTHER = 10;
   var SMALL = { 'ぁ': 'あ', 'ぃ': 'い', 'ぅ': 'う', 'ぇ': 'え', 'ぉ': 'お', 'っ': 'つ', 'ゃ': 'や', 'ゅ': 'ゆ', 'ょ': 'よ', 'ゎ': 'わ' };
   var NEG = /^(0|0\.0+|false|no|n|x|×|✕|✗|-|－|ー|なし|無|無し|不参加|欠席|否|off)$/i;
+  var GRADES = ['高0', '高1', '高2', '高3', '高卒'];   // 学年（追加画面の選択肢・集計の並び順）
+  var KUBUN = ['通期生', '一般生'];                   // 生徒区分（同上）
 
   var S = {
-    data: null,   // {fileName, headers, rows, cols:{name, kana, events:[]}}
-    chk: null,    // {overall:[0/1], ev:{colIdx:[0/1]}, tab:'all'|colIdx}
-    meta: [],     // 行ごとの検索用情報
-    order: [],    // カナ順の行インデックス
+    books: [],    // [{id, name}]
+    cur: null,    // 表示中のファイルID
+    data: null,   // {fileName, headers, rows, cols}  colsはヘッダーから毎回自動判定
+    chk: null,    // {overall:[0/1], ev:{colIdx:[0/1]}, tab:'all'|'sum'|colIdx}
+    meta: [],
+    order: [],
     gyo: -1, ch: '', q: '',
     undo: null
   };
@@ -163,31 +187,70 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     for (var i = 0; i < GYO.length; i++) { if (GYO[i][1].indexOf(c) >= 0) { return i; } }
     return OTHER;
   }
+  function normGrade(v) {
+    var s = squash(String(v == null ? '' : v)).replace(/[\uff10-\uff19]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); });
+    if (s === '高1' || s === '高2' || s === '高3' || s === '高卒') { return s; }
+    return '高0';
+  }
   function isPlanned(v) {
     v = squash(String(v == null ? '' : v));
     return v !== '' && !NEG.test(v);
   }
+  function zeros(n) { var a = [], i; for (i = 0; i < n; i++) { a.push(0); } return a; }
+  function stripExt(n) { return String(n || '').replace(/\.[^.]+$/, ''); }
 
-  /* ---------- 永続化 ---------- */
+  /* ---------- 永続化（ファイル＝ブック単位） ---------- */
+  function saveIdx() {
+    try { localStorage.setItem(KEY_IDX, JSON.stringify({ cur: S.cur, books: S.books })); }
+    catch (e) { toast('保存に失敗しました（容量不足の可能性）'); }
+  }
   function saveData() {
-    try { localStorage.setItem(KEY_DATA, JSON.stringify(S.data)); return true; }
+    try { localStorage.setItem(KEY_D + S.cur, JSON.stringify(S.data)); return true; }
     catch (e) { toast('保存に失敗しました（容量不足の可能性）'); return false; }
   }
   function saveChk() {
-    try { localStorage.setItem(KEY_CHK, JSON.stringify(S.chk)); }
+    try { localStorage.setItem(KEY_C + S.cur, JSON.stringify(S.chk)); }
     catch (e) { toast('チェック状態の保存に失敗しました'); }
   }
+  function newId() { return 'b' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
+  function findBook(id) {
+    for (var i = 0; i < S.books.length; i++) { if (S.books[i].id === id) { return S.books[i]; } }
+    return null;
+  }
+
   function restore() {
     try {
-      var d = localStorage.getItem(KEY_DATA);
-      var c = localStorage.getItem(KEY_CHK);
-      if (d) {
-        S.data = JSON.parse(d);
-        S.chk = c ? JSON.parse(c) : null;
-        if (!S.data.cols) { S.data = null; return; }
-        ensureChk();
-        buildMeta();
+      var ix = localStorage.getItem(KEY_IDX);
+      if (ix) {
+        var o = JSON.parse(ix);
+        S.books = o.books || []; S.cur = o.cur;
+      } else {
+        var old = localStorage.getItem(OLD_D);   // 旧形式からの移行
+        if (old) {
+          var id = newId(), od = JSON.parse(old), oc = localStorage.getItem(OLD_C);
+          localStorage.setItem(KEY_D + id, old);
+          if (oc) { localStorage.setItem(KEY_C + id, oc); }
+          S.books = [{ id: id, name: stripExt(od.fileName) || '名簿' }];
+          S.cur = id;
+          saveIdx();
+          localStorage.removeItem(OLD_D); localStorage.removeItem(OLD_C);
+        }
       }
+      if (!findBook(S.cur)) { S.cur = S.books.length ? S.books[0].id : null; }
+      loadCur();
+    } catch (e) { S.books = []; S.cur = null; S.data = null; S.chk = null; }
+  }
+  function loadCur() {
+    S.data = null; S.chk = null; S.meta = []; S.order = [];
+    if (!S.cur) { return; }
+    try {
+      var d = localStorage.getItem(KEY_D + S.cur), c = localStorage.getItem(KEY_C + S.cur);
+      if (!d) { return; }
+      S.data = JSON.parse(d);
+      S.data.cols = autoCols(S.data.headers);
+      S.chk = c ? JSON.parse(c) : null;
+      ensureChk();
+      buildMeta();
     } catch (e) { S.data = null; S.chk = null; }
   }
   function ensureChk() {
@@ -195,13 +258,27 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     if (!S.chk) { S.chk = { overall: [], ev: {}, tab: 'all' }; }
     if (!S.chk.overall || S.chk.overall.length !== n) { S.chk.overall = zeros(n); }
     ev = S.chk.ev = S.chk.ev || {};
-    for (i = 0; i < S.data.cols.events.length; i++) {
-      c = S.data.cols.events[i];
+    for (i = 0; i < S.data.cols.checks.length; i++) {
+      c = S.data.cols.checks[i];
       if (!ev[c] || ev[c].length !== n) { ev[c] = zeros(n); }
     }
-    if (S.chk.tab !== 'all' && S.data.cols.events.indexOf(Number(S.chk.tab)) < 0) { S.chk.tab = 'all'; }
+    if (S.chk.tab !== 'all' && S.chk.tab !== 'sum' && S.data.cols.events.indexOf(Number(S.chk.tab)) < 0) { S.chk.tab = 'all'; }
   }
-  function zeros(n) { var a = [], i; for (i = 0; i < n; i++) { a.push(0); } return a; }
+
+  /* ---------- ファイル（ブック）切替・削除 ---------- */
+  function switchBook(id) {
+    if (id === S.cur || !findBook(id)) { return; }
+    S.cur = id; S.undo = null;
+    loadCur(); resetView(); saveIdx(); render();
+  }
+  function removeBook(id) {
+    try { localStorage.removeItem(KEY_D + id); localStorage.removeItem(KEY_C + id); } catch (e) { }
+    var i, list = [];
+    for (i = 0; i < S.books.length; i++) { if (S.books[i].id !== id) { list.push(S.books[i]); } }
+    S.books = list;
+    if (S.cur === id) { S.cur = list.length ? list[0].id : null; S.undo = null; loadCur(); resetView(); }
+    saveIdx();
+  }
 
   /* ---------- 検索用メタ ---------- */
   function buildMeta() {
@@ -224,7 +301,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     });
   }
 
-  /* ---------- Excel 読込 ---------- */
+  /* ---------- Excel 読込（新しいファイルとして追加） ---------- */
   function loadFile(f) {
     var r = new FileReader();
     r.onload = function () {
@@ -245,14 +322,16 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
           for (j = 0; j < w; j++) { row.push(aoa[i][j] == null ? '' : String(aoa[i][j])); }
           rows.push(row);
         }
-        var g = guessCols(headers);
-        S.data = { fileName: f.name, headers: headers, rows: rows, cols: g };
+        var id = newId();
+        S.books.push({ id: id, name: stripExt(f.name) || '名簿' });
+        S.cur = id;
+        S.data = { fileName: f.name, headers: headers, rows: rows, cols: autoCols(headers) };
         S.chk = null;
         S.undo = null;
         ensureChk();
         buildMeta();
         resetView();
-        saveData(); saveChk();
+        saveData(); saveChk(); saveIdx();
         render();
         openSetup(true);
       } catch (e) { toast('読み込みに失敗: ' + (e && e.message ? e.message : e)); }
@@ -260,76 +339,130 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     r.onerror = function () { toast('ファイルを読めませんでした'); };
     r.readAsArrayBuffer(f);
   }
-  function guessCols(h) {
-    var kana = -1, name = -1, i, ev = [], pref = [];
-    for (i = 0; i < h.length; i++) { if (kana < 0 && /フリガナ|ふりがな|ﾌﾘｶﾞﾅ|カナ|かな|kana|furigana/i.test(h[i])) { kana = i; } }
-    for (i = 0; i < h.length; i++) { if (i !== kana && name < 0 && /氏名|名前|name/i.test(h[i])) { name = i; } }
+  /* 列はヘッダー名から自動判定（設定画面なし）
+     name: 生徒氏名 / kana: カナ / kubun: 生徒区分 / grade: 学年 / num: 生徒番号
+     checks: 氏名以外の全列（チェック対象） / link: カナに連動する列 / events: タブに出す列 */
+  function findCol(h, re, exclude) {
+    for (var i = 0; i < h.length; i++) { if (exclude.indexOf(i) < 0 && re.test(h[i])) { return i; } }
+    return -1;
+  }
+  function autoCols(h) {
+    var kana = findCol(h, /フリガナ|ふりがな|ﾌﾘｶﾞﾅ|カナ|かな|kana/i, []);
+    var name = findCol(h, /氏名|名前|name/i, [kana]);
     if (name < 0) { name = kana === 0 ? 1 : 0; }
-    for (i = 0; i < h.length; i++) {
-      if (i === name || i === kana) { continue; }
-      ev.push(i);
-      if (/イベント|event/i.test(h[i])) { pref.push(i); }
+    var ex = [name, kana];
+    var kubun = findCol(h, /生徒区分|区分/, ex), grade = findCol(h, /学年/, ex), num = findCol(h, /生徒番号|番号/, ex);
+    var link = [], checks = [], events = [], i;
+    if (kana >= 0) {
+      if (kubun >= 0) { link.push(kubun); }
+      if (num >= 0) { link.push(num); }
+      if (grade >= 0) { link.push(grade); }
     }
-    return { name: name, kana: kana, events: pref.length ? pref : ev };
+    for (i = 0; i < h.length; i++) {
+      if (i === name) { continue; }
+      checks.push(i);
+      if (link.indexOf(i) < 0) { events.push(i); }
+    }
+    return { name: name, kana: kana, kubun: kubun, grade: grade, num: num, link: link, checks: checks, events: events };
   }
 
   /* ---------- モーダル ---------- */
   function openModal(html) { $('mbox').innerHTML = html; $('modal').className = 'on'; }
   function closeModal() { $('modal').className = ''; $('mbox').innerHTML = ''; }
 
+  /* ファイルの表示名だけを設定する */
   function openSetup(first) {
-    var d = S.data, i, o = '', so = '', ev = '';
+    var d = S.data, bk = findBook(S.cur), c = d && d.cols;
     if (!d) { return; }
-    var nameOpts = '', kanaOpts = '<option value="-1"' + (d.cols.kana < 0 ? ' selected' : '') + '>（なし）</option>';
-    for (i = 0; i < d.headers.length; i++) {
-      nameOpts += '<option value="' + i + '"' + (i === d.cols.name ? ' selected' : '') + '>' + esc(d.headers[i]) + '</option>';
-      kanaOpts += '<option value="' + i + '"' + (i === d.cols.kana ? ' selected' : '') + '>' + esc(d.headers[i]) + '</option>';
-      ev += '<label class="cb"><input type="checkbox" value="' + i + '"' + (d.cols.events.indexOf(i) >= 0 ? ' checked' : '') + '>' + esc(d.headers[i]) + '</label>';
-    }
-    openModal('<h2>列の指定</h2>' +
-      '<p>' + esc(d.fileName || '') + '（' + d.rows.length + '行）</p>' +
-      '<label class="row">氏名列</label><select id="sName">' + nameOpts + '</select>' +
-      '<label class="row">フリガナ列</label><select id="sKana">' + kanaOpts + '</select>' +
-      '<label class="row">イベント列（複数選択可）</label>' + ev +
+    function hd(i) { return i >= 0 ? esc(d.headers[i]) : '（なし）'; }
+    openModal('<h2>ファイル名</h2>' +
+      '<p>元ファイル: ' + esc(d.fileName || '') + '（' + d.rows.length + '行）</p>' +
+      '<label class="row">表示名（ファイル切替ボタンの名前）</label>' +
+      '<input type="text" id="sBook" maxlength="30" value="' + esc(bk ? bk.name : '') + '">' +
+      '<p class="info">自動認識: 氏名=' + hd(c.name) + ' / カナ=' + hd(c.kana) + ' / 生徒区分=' + hd(c.kubun) + ' / 学年=' + hd(c.grade) + ' / 生徒番号=' + hd(c.num) + '</p>' +
       '<div class="btns">' + (first ? '' : '<button type="button" id="mCancel">キャンセル</button>') +
       '<button type="button" class="primary" id="mOk">決定</button></div>');
     $('mOk').onclick = function () {
-      var nm = parseInt($('sName').value, 10), kn = parseInt($('sKana').value, 10), evs = [];
-      var boxes = $('mbox').querySelectorAll('input[type=checkbox]');
-      for (var j = 0; j < boxes.length; j++) {
-        var v = parseInt(boxes[j].value, 10);
-        if (boxes[j].checked && v !== nm && v !== kn) { evs.push(v); }
-      }
-      if (!evs.length) { toast('イベント列を1つ以上選んでください'); return; }
-      d.cols = { name: nm, kana: kn, events: evs };
-      ensureChk();
-      buildMeta();
-      S.undo = null;
-      resetView();
-      saveData(); saveChk();
-      closeModal();
-      render();
+      var title = $('sBook').value.replace(/^\s+|\s+$/g, '');
+      if (bk) { bk.name = title || stripExt(d.fileName) || '名簿'; }
+      saveIdx(); closeModal(); renderBooks();
     };
     if ($('mCancel')) { $('mCancel').onclick = closeModal; }
   }
 
+  /* ---------- 人の追加（イレギュラー対応） ---------- */
+  function fixedSelect(id, list) {
+    var h = '<select id="' + id + '"><option value="">（未選択）</option>', i;
+    for (i = 0; i < list.length; i++) { h += '<option>' + esc(list[i]) + '</option>'; }
+    return h + '</select>';
+  }
+  function openAdd() {
+    var d = S.data, c, h;
+    if (!d) { return; }
+    c = d.cols;
+    h = '<h2>人を追加</h2>' +
+      '<label class="row">' + esc(d.headers[c.name]) + '（空欄可）</label><input type="text" id="aName" maxlength="40">';
+    if (c.kana >= 0) { h += '<label class="row">' + esc(d.headers[c.kana]) + '</label><input type="text" id="aKana" maxlength="40">'; }
+    if (c.kubun >= 0) { h += '<label class="row">' + esc(d.headers[c.kubun]) + '</label>' + fixedSelect('aKubun', KUBUN); }
+    if (c.grade >= 0) { h += '<label class="row">' + esc(d.headers[c.grade]) + '</label>' + fixedSelect('aGrade', GRADES); }
+    h += '<p>' + (c.num >= 0 ? esc(d.headers[c.num]) + '欄に「追加」と入ります。' : '') + '登録後の編集はできません。</p>' +
+      '<div class="btns"><button type="button" id="mCancel">キャンセル</button><button type="button" class="primary" id="aOk">追加</button></div>';
+    openModal(h);
+    $('mCancel').onclick = closeModal;
+    $('aOk').onclick = function () {
+      var trim = function (s) { return String(s || '').replace(/^\s+|\s+$/g, ''); };
+      var nm = trim($('aName').value), kn = $('aKana') ? trim($('aKana').value) : '';
+      if (!nm && !kn) { toast('氏名かカナのどちらかを入力してください'); return; }
+      var row = [], i, k;
+      for (i = 0; i < d.headers.length; i++) { row.push(''); }
+      row[c.name] = nm;
+      if (c.kana >= 0) { row[c.kana] = kn; }
+      if (c.kubun >= 0) { row[c.kubun] = $('aKubun').value; }
+      if (c.grade >= 0) { row[c.grade] = $('aGrade').value; }
+      if (c.num >= 0) { row[c.num] = '追加'; }
+      d.rows.push(row);
+      S.chk.overall.push(0);
+      for (k in S.chk.ev) { if (S.chk.ev.hasOwnProperty(k)) { S.chk.ev[k].push(0); } }
+      buildMeta();
+      saveData(); saveChk();
+      closeModal();
+      renderIdx(); renderList();
+      toast((nm || kn) + ' さんを追加しました');
+    };
+  }
+  function dispName(row) {
+    var n = row[S.data.cols.name];
+    if (n) { return esc(n); }
+    return '<span class="nn">' + esc(S.data.cols.kana >= 0 ? row[S.data.cols.kana] : '') + '</span>';
+  }
+
   function openReset() {
-    openModal('<h2>リセット</h2><p>操作は元に戻せません。必要なら先に保存してください。</p>' +
+    if (!S.books.length) { toast('データがありません'); return; }
+    var bk = findBook(S.cur);
+    openModal('<h2>リセット</h2><p>操作は元に戻せません。必要なら先に保存してください。<br>表示中のファイル: <b>' + esc(bk ? bk.name : '') + '</b></p>' +
       '<div class="btns col">' +
-      '<button type="button" id="rChk">チェックだけ消去（データは残す）</button>' +
-      '<button type="button" id="rAll" class="danger">データごとすべて消去</button>' +
+      '<button type="button" id="rChk">このファイルのチェックだけ消去</button>' +
+      '<button type="button" id="rBook" class="danger">このファイルを削除</button>' +
+      '<button type="button" id="rAll" class="danger">すべてのファイルを削除</button>' +
       '<button type="button" id="rNo">キャンセル</button></div>');
     $('rNo').onclick = closeModal;
     $('rChk').onclick = function () {
-      if (!window.confirm('チェック状態をすべて消去します。よろしいですか？')) { return; }
+      if (!window.confirm('このファイルのチェック状態をすべて消去します。よろしいですか？')) { return; }
       S.chk.overall = zeros(S.data.rows.length);
       for (var k in S.chk.ev) { if (S.chk.ev.hasOwnProperty(k)) { S.chk.ev[k] = zeros(S.data.rows.length); } }
       S.undo = null; saveChk(); closeModal(); render(); toast('チェックを消去しました');
     };
+    $('rBook').onclick = function () {
+      if (!window.confirm('「' + (bk ? bk.name : '') + '」のデータとチェック状態を削除します。よろしいですか？')) { return; }
+      removeBook(S.cur); closeModal(); render(); toast('削除しました');
+    };
     $('rAll').onclick = function () {
-      if (!window.confirm('読み込んだデータとチェック状態をすべて消去します。よろしいですか？')) { return; }
-      try { localStorage.removeItem(KEY_DATA); localStorage.removeItem(KEY_CHK); } catch (e) { }
-      S.data = null; S.chk = null; S.meta = []; S.order = []; S.undo = null;
+      if (!window.confirm('読み込んだすべてのファイルとチェック状態を消去します。よろしいですか？')) { return; }
+      var ids = [], i;
+      for (i = 0; i < S.books.length; i++) { ids.push(S.books[i].id); }
+      for (i = 0; i < ids.length; i++) { removeBook(ids[i]); }
+      try { localStorage.removeItem(KEY_IDX); localStorage.removeItem(OLD_D); localStorage.removeItem(OLD_C); } catch (e) { }
+      S.books = []; S.cur = null; S.data = null; S.chk = null; S.meta = []; S.order = []; S.undo = null;
       resetView(); closeModal(); render(); toast('すべて消去しました');
     };
   }
@@ -340,25 +473,37 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
 
   function render() {
     var has = !!S.data;
+    $('books').style.display = S.books.length ? 'block' : 'none';
     $('tabs').style.display = has ? '' : 'none';
-    $('idx').style.display = has ? '' : 'none';
-    $('bXlsx').disabled = $('bCsv').disabled = $('bSet').disabled = !has;
+    $('idx').style.display = (has && curTab() !== 'sum') ? '' : 'none';
+    $('bXlsx').disabled = $('bCsv').disabled = $('bSet').disabled = $('bAdd').disabled = !has;
     $('bUndo').disabled = !S.undo;
-    renderTabs(); renderIdx(); renderCounter(); renderList();
+    renderBooks(); renderTabs(); renderIdx(); renderCounter(); renderList();
+  }
+
+  function renderBooks() {
+    var h = '', i, b;
+    for (i = 0; i < S.books.length; i++) {
+      b = S.books[i];
+      h += '<button type="button" data-b="' + b.id + '"' + (b.id === S.cur ? ' class="sel"' : '') + '>' + esc(b.name) + '</button>';
+    }
+    $('books').innerHTML = h;
   }
 
   function renderTabs() {
     if (!S.data) { return; }
-    var h = '<button type="button" data-t="all"' + (curTab() === 'all' ? ' class="sel"' : '') + '>全体一覧</button>', i, c;
+    var t = String(curTab());
+    var h = '<button type="button" data-t="all"' + (t === 'all' ? ' class="sel"' : '') + '>全体一覧</button>', i, c;
     for (i = 0; i < S.data.cols.events.length; i++) {
       c = S.data.cols.events[i];
-      h += '<button type="button" data-t="' + c + '"' + (String(curTab()) === String(c) ? ' class="sel"' : '') + '>' + esc(S.data.headers[c]) + '</button>';
+      h += '<button type="button" data-t="' + c + '"' + (t === String(c) ? ' class="sel"' : '') + '>' + esc(S.data.headers[c]) + '</button>';
     }
+    h += '<button type="button" data-t="sum"' + (t === 'sum' ? ' class="sel sumtab"' : ' class="sumtab"') + '>集計</button>';
     $('tabs').innerHTML = h;
   }
 
   function renderIdx() {
-    if (!S.data) { $('sub').className = ''; return; }
+    if (!S.data || curTab() === 'sum') { $('sub').className = ''; return; }
     var h = '<button type="button" data-g="-1"' + (S.gyo === -1 ? ' class="sel"' : '') + '>全</button>', i, hasOther = false, sub = '', s;
     for (i = 0; i < GYO.length; i++) {
       h += '<button type="button" data-g="' + i + '"' + (S.gyo === i ? ' class="sel"' : '') + '>' + GYO[i][0] + '</button>';
@@ -380,7 +525,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
   function renderCounter() {
     if (!S.data) { $('cLabel').textContent = '参加人数'; $('cNum').textContent = '0'; return; }
     var t = curTab();
-    if (t === 'all') {
+    if (t === 'all' || t === 'sum') {
       $('cLabel').textContent = '全体 参加人数';
       $('cNum').textContent = countOf(S.chk.overall);
     } else {
@@ -408,8 +553,65 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     return isPlanned(S.data.rows[i][c]) ? 'on' : 'warn';
   }
   function markHtml(i, c) {
-    if (S.chk.ev[c][i]) { return '✔'; }
-    return isPlanned(S.data.rows[i][c]) ? '<i>予定</i>' : '';
+    var v = S.data.rows[i][c];
+    if (c === S.data.cols.grade) { return esc(normGrade(v)); }
+    return esc(v);
+  }
+
+  /* 集計: ①カナ列のチェック数を 学年×生徒区分 で表示 ②各項目（教科）のチェック数合計 */
+  function axisKey(row, col) {
+    if (col < 0) { return ''; }
+    if (col === S.data.cols.grade) { return normGrade(row[col]); }
+    return String(row[col]).replace(/^\s+|\s+$/g, '');
+  }
+  function axisKeys(col, fixed) {
+    if (col < 0) { return ['']; }
+    var keys = fixed.slice(), i, k;
+    if (col === S.data.cols.grade) { return keys; }
+    for (i = 0; i < S.data.rows.length; i++) {
+      k = axisKey(S.data.rows[i], col);
+      if (k && keys.indexOf(k) < 0) { keys.push(k); }
+    }
+    return keys;
+  }
+  function renderSummary(box) {
+    var d = S.data, c = d.cols, h = [], i, j, gi, ki, n;
+    var src = c.kana >= 0 ? S.chk.ev[c.kana] : S.chk.overall;
+    var gk = axisKeys(c.grade, GRADES), kk = axisKeys(c.kubun, KUBUN);
+    var cnt = [], rowT = zeros(gk.length), colT = zeros(kk.length), all = 0;
+    for (i = 0; i < gk.length; i++) { cnt.push(zeros(kk.length)); }
+    for (i = 0; i < d.rows.length; i++) {
+      if (!src[i]) { continue; }
+      gi = gk.indexOf(axisKey(d.rows[i], c.grade));
+      ki = kk.indexOf(axisKey(d.rows[i], c.kubun));
+      if (ki >= 0) { cnt[gi][ki]++; colT[ki]++; }
+      rowT[gi]++; all++;
+    }
+    h.push('<div class="sumh">' + esc(c.kana >= 0 ? d.headers[c.kana] : '全体') + ' のチェック数</div>');
+    h.push('<table class="sum"><thead><tr><th>' + (c.grade >= 0 ? esc(d.headers[c.grade]) : '') + '</th>');
+    if (c.kubun >= 0) { for (j = 0; j < kk.length; j++) { h.push('<th>' + esc(kk[j]) + '</th>'); } }
+    h.push('<th>合計</th></tr></thead><tbody>');
+    for (i = 0; i < gk.length; i++) {
+      h.push('<tr><td class="gn">' + esc(c.grade >= 0 ? gk[i] : '全員') + '</td>');
+      if (c.kubun >= 0) { for (j = 0; j < kk.length; j++) { h.push('<td class="num">' + cnt[i][j] + '</td>'); } }
+      h.push('<td class="num">' + rowT[i] + '</td></tr>');
+    }
+    if (c.grade >= 0) {
+      h.push('<tr class="total"><td class="gn">合計</td>');
+      if (c.kubun >= 0) { for (j = 0; j < kk.length; j++) { h.push('<td class="num">' + colT[j] + '</td>'); } }
+      h.push('<td class="num">' + all + '</td></tr>');
+    }
+    h.push('</tbody></table>');
+    h.push('<div class="sumh">項目ごとのチェック数</div><table class="sum"><tbody>');
+    for (j = 0; j < c.events.length; j++) {
+      if (c.events[j] === c.kana) { continue; }
+      n = 0;
+      for (i = 0; i < d.rows.length; i++) { if (S.chk.ev[c.events[j]][i]) { n++; } }
+      h.push('<tr><td class="gn">' + esc(d.headers[c.events[j]]) + '</td><td class="num">' + n + '</td></tr>');
+    }
+    h.push('</tbody></table><div class="note">チェック済み人数の集計です（読み取り専用）</div>');
+    box.innerHTML = h.join('');
+    box.scrollTop = 0;
   }
 
   function renderList() {
@@ -418,30 +620,31 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       box.innerHTML = '<div class="empty">参加者のExcel（.xlsx）を読み込んでください。<br>データはこの端末の中だけで処理され、外部へ送信されません。<br><button type="button" class="primary" id="bLoad2">Excelを読み込む</button></div>';
       return;
     }
-    var ids = visibleRows(), t = curTab(), h = [], i, j, id, row, c, nm, kn, evs = d.cols.events;
+    var t = curTab();
+    if (t === 'sum') { renderSummary(box); return; }
+    var ids = visibleRows(), h = [], i, j, id, row, c, kn, ro, chs = d.cols.checks, lk = d.cols.link;
     if (!ids.length) { box.innerHTML = '<div class="empty">該当する人がいません</div>'; return; }
     if (t === 'all') {
-      h.push('<table><thead><tr><th>氏名（全体）</th>');
-      if (d.cols.kana >= 0) { h.push('<th>フリガナ</th>'); }
-      for (j = 0; j < evs.length; j++) { h.push('<th>' + esc(d.headers[evs[j]]) + '</th>'); }
+      h.push('<table><thead><tr><th>' + esc(d.headers[d.cols.name]) + '</th>');
+      for (j = 0; j < chs.length; j++) { h.push('<th>' + esc(d.headers[chs[j]]) + '</th>'); }
       h.push('</tr></thead><tbody>');
       for (i = 0; i < ids.length; i++) {
         id = ids[i]; row = d.rows[id];
-        h.push('<tr data-i="' + id + '"><td class="nm ' + stateClass(id, -1) + '" data-c="-1" data-b="nm">' + esc(row[d.cols.name]) + '</td>');
-        if (d.cols.kana >= 0) { h.push('<td class="kn">' + esc(row[d.cols.kana]) + '</td>'); }
-        for (j = 0; j < evs.length; j++) {
-          c = evs[j];
-          h.push('<td class="mk ' + stateClass(id, c) + '" data-c="' + c + '" data-b="mk">' + markHtml(id, c) + '</td>');
+        h.push('<tr data-i="' + id + '"><td class="nm ' + stateClass(id, -1) + '" data-c="-1" data-b="nm">' + dispName(row) + '</td>');
+        for (j = 0; j < chs.length; j++) {
+          c = chs[j];
+          ro = lk.indexOf(c) >= 0 ? ' data-ro="1"' : '';   // 連動列はカナに従う（直接は変更不可）
+          h.push('<td class="mk ' + stateClass(id, c) + '" data-c="' + c + '" data-b="mk"' + ro + '>' + markHtml(id, c) + '</td>');
         }
         h.push('</tr>');
       }
     } else {
       c = Number(t);
-      h.push('<table class="evmode"><thead><tr><th>氏名</th><th>' + esc(d.headers[c]) + '</th></tr></thead><tbody>');
+      h.push('<table class="evmode"><thead><tr><th>' + esc(d.headers[d.cols.name]) + '</th><th>' + esc(d.headers[c]) + '</th></tr></thead><tbody>');
       for (i = 0; i < ids.length; i++) {
         id = ids[i]; row = d.rows[id];
         kn = d.cols.kana >= 0 ? '<small>' + esc(row[d.cols.kana]) + '</small>' : '';
-        h.push('<tr data-i="' + id + '"><td class="nm ' + stateClass(id, c) + '" data-c="' + c + '" data-b="nm">' + esc(row[d.cols.name]) + kn + '</td>' +
+        h.push('<tr data-i="' + id + '"><td class="nm ' + stateClass(id, -1) + '" data-c="-1" data-b="nm" data-ro="1">' + dispName(row) + kn + '</td>' +
           '<td class="mk ' + stateClass(id, c) + '" data-c="' + c + '" data-b="mk">' + markHtml(id, c) + '</td></tr>');
       }
     }
@@ -450,7 +653,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     box.scrollTop = 0;
   }
 
-  /* 1行分だけ再描画（スクロール位置を保つ） */
+  /* 1行分だけ色（class）を更新。文字は変わらないので書き換えない */
   function paintRow(id) {
     var tr = $('list').querySelector('tr[data-i="' + id + '"]');
     if (!tr) { return; }
@@ -459,16 +662,23 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       c = parseInt(tds[i].getAttribute('data-c'), 10);
       b = tds[i].getAttribute('data-b');
       tds[i].className = b + ' ' + stateClass(id, c);
-      if (b === 'mk') { tds[i].innerHTML = markHtml(id, c); }
     }
   }
 
+  /* フリガナ列のチェックに連動して、設定した列（生徒区分・生徒番号・学年など）も同じ状態にする */
   function toggle(id, c) {
     var arr = c < 0 ? S.chk.overall : S.chk.ev[c];
     if (!arr) { return; }
-    var prev = arr[id] ? 1 : 0;
-    arr[id] = prev ? 0 : 1;
-    S.undo = { i: id, c: c, prev: prev };
+    var next = arr[id] ? 0 : 1, cols = [c], items = [], L = S.data.cols.link || [], i, a;
+    if (L.length && S.data.cols.kana >= 0 && c === S.data.cols.kana) {
+      for (i = 0; i < L.length; i++) { if (L[i] !== c && S.chk.ev[L[i]]) { cols.push(L[i]); } }
+    }
+    for (i = 0; i < cols.length; i++) {
+      a = cols[i] < 0 ? S.chk.overall : S.chk.ev[cols[i]];
+      items.push({ c: cols[i], prev: a[id] ? 1 : 0 });
+      a[id] = next;
+    }
+    S.undo = { i: id, items: items };
     saveChk();
     paintRow(id);
     renderCounter();
@@ -477,26 +687,29 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
   function undo() {
     var u = S.undo;
     if (!u) { return; }
-    var arr = u.c < 0 ? S.chk.overall : S.chk.ev[u.c];
-    arr[u.i] = u.prev;
+    var k, a;
+    for (k = 0; k < u.items.length; k++) {
+      a = u.items[k].c < 0 ? S.chk.overall : S.chk.ev[u.items[k].c];
+      a[u.i] = u.items[k].prev;
+    }
     S.undo = null;
     saveChk();
     paintRow(u.i);
     renderCounter();
     $('bUndo').disabled = true;
-    toast(S.data.rows[u.i][S.data.cols.name] + ' さんの' + (u.c < 0 ? '全体' : S.data.headers[u.c]) + 'を元に戻しました');
+    toast((S.data.rows[u.i][S.data.cols.name] || '') + ' さんの' + (u.items[0].c < 0 ? '全体' : S.data.headers[u.items[0].c]) + (u.items.length > 1 ? '（連動分を含む）' : '') + 'を元に戻しました');
   }
 
-  /* ---------- 出力 ---------- */
+  /* ---------- 出力（表示中のファイルのみ） ---------- */
   function buildAoa() {
-    var d = S.data, out = [], h = d.headers.slice(), i, j, r;
+    var d = S.data, out = [], h = d.headers.slice(), i, j, r, chs = d.cols.checks;
     h.push('全体参加チェック');
-    for (j = 0; j < d.cols.events.length; j++) { h.push(d.headers[d.cols.events[j]] + '_参加チェック'); }
+    for (j = 0; j < chs.length; j++) { h.push(d.headers[chs[j]] + '_参加チェック'); }
     out.push(h);
     for (i = 0; i < d.rows.length; i++) {
       r = d.rows[i].slice();
       r.push(S.chk.overall[i] ? '○' : '');
-      for (j = 0; j < d.cols.events.length; j++) { r.push(S.chk.ev[d.cols.events[j]][i] ? '○' : ''); }
+      for (j = 0; j < chs.length; j++) { r.push(S.chk.ev[chs[j]][i] ? '○' : ''); }
       out.push(r);
     }
     return out;
@@ -506,7 +719,10 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     function p(n) { return n < 10 ? '0' + n : '' + n; }
     return t.getFullYear() + p(t.getMonth() + 1) + p(t.getDate()) + '_' + p(t.getHours()) + p(t.getMinutes());
   }
-  function baseName() { return String(S.data.fileName || 'participants').replace(/\.[^.]+$/, ''); }
+  function baseName() {
+    var b = findBook(S.cur);
+    return String((b && b.name) || stripExt(S.data.fileName) || 'participants').replace(/[\\\/:*?"<>|]/g, '_');
+  }
   function download(blob, name) {
     var a = document.createElement('a'), url = URL.createObjectURL(blob);
     a.href = url; a.download = name; a.style.display = 'none';
@@ -532,6 +748,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
   /* ---------- イベント ---------- */
   function pickFile() { $('file').click(); }
   function onTap(el, fn) { el.addEventListener('click', fn, false); }
+  function btnOf(e) { return e.target.closest ? e.target.closest('button') : null; }
 
   function init() {
     onTap($('bLoad'), pickFile);
@@ -540,38 +757,42 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     onTap($('bSet'), function () { openSetup(false); });
     onTap($('bUndo'), undo);
     onTap($('bReset'), openReset);
+    onTap($('bAdd'), openAdd);
     $('file').addEventListener('change', function () {
       var f = this.files && this.files[0];
       if (!f) { return; }
-      if (S.data && !window.confirm('現在のデータとチェック状態は新しいファイルで置き換えられます。よろしいですか？\n（必要なら先に保存してください）')) { this.value = ''; return; }
       loadFile(f);
       this.value = '';
     }, false);
 
+    onTap($('books'), function (e) {
+      var b = btnOf(e);
+      if (b) { switchBook(b.getAttribute('data-b')); }
+    });
     onTap($('list'), function (e) {
       var b = e.target;
       if (b.id === 'bLoad2') { pickFile(); return; }
       var td = b.closest ? b.closest('td[data-c]') : null;
-      if (!td) { return; }
+      if (!td || td.getAttribute('data-ro')) { return; }   // 項目タブの氏名・連動列は表示のみ
       var tr = td.parentNode;
       toggle(parseInt(tr.getAttribute('data-i'), 10), parseInt(td.getAttribute('data-c'), 10));
     });
     onTap($('tabs'), function (e) {
-      var b = e.target.closest ? e.target.closest('button') : null;
+      var b = btnOf(e);
       if (!b) { return; }
       var t = b.getAttribute('data-t');
-      S.chk.tab = t === 'all' ? 'all' : Number(t);
-      saveChk(); renderTabs(); renderCounter(); renderList();
+      S.chk.tab = (t === 'all' || t === 'sum') ? t : Number(t);
+      saveChk(); render();
     });
     onTap($('gyo'), function (e) {
-      var b = e.target.closest ? e.target.closest('button') : null;
+      var b = btnOf(e);
       if (!b) { return; }
       var g = parseInt(b.getAttribute('data-g'), 10);
       S.gyo = (g === S.gyo) ? -1 : g; S.ch = '';
       renderIdx(); renderList();
     });
     onTap($('sub'), function (e) {
-      var b = e.target.closest ? e.target.closest('button') : null;
+      var b = btnOf(e);
       if (!b) { return; }
       S.ch = b.getAttribute('data-c');
       renderIdx(); renderList();
