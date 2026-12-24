@@ -67,6 +67,10 @@ tr td.on { background: #43a047; color: #fff; }
 tr td.on small { color: #e8f5e9; }
 tr td.warn { background: #fdd835; color: #3e2723; }
 tr td.warn small { color: #5d4037; }
+tr td.miss { background: #e53935; color: #fff; }
+table.sum td.missbtn { background: #ffebee; color: #c62828; text-decoration: underline; cursor: pointer; touch-action: manipulation; }
+#mbox ul.misslist { list-style: none; margin: 8px 0 0; padding: 0; }
+#mbox ul.misslist li { padding: 10px 12px; border-bottom: 1px solid #eceff1; font-size: 20px; color: #c62828; font-weight: bold; }
 table.evmode { table-layout: fixed; }
 table.evmode th, table.evmode td { width: 50%; overflow: hidden; text-overflow: ellipsis; }
 table.evmode td { height: 76px; }
@@ -100,7 +104,6 @@ table.evmode td.mk { font-size: 24px; min-width: 0; }
     <div id="actions">
       <button id="bLoad" type="button">ファイル追加</button>
       <button id="bXlsx" type="button">xlsx保存</button>
-      <button id="bCsv" type="button">CSV保存</button>
       <button id="bSet" type="button">ファイル名</button>
       <button id="bAdd" type="button">＋人を追加</button>
       <button id="bUndo" type="button" disabled>↶ 元に戻す</button>
@@ -476,7 +479,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     $('books').style.display = S.books.length ? 'block' : 'none';
     $('tabs').style.display = has ? '' : 'none';
     $('idx').style.display = (has && curTab() !== 'sum') ? '' : 'none';
-    $('bXlsx').disabled = $('bCsv').disabled = $('bSet').disabled = $('bAdd').disabled = !has;
+    $('bXlsx').disabled = $('bSet').disabled = $('bAdd').disabled = !has;
     $('bUndo').disabled = !S.undo;
     renderBooks(); renderTabs(); renderIdx(); renderCounter(); renderList();
   }
@@ -546,10 +549,42 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     return out;
   }
 
+  /* 教科（氏名・生徒区分・生徒番号・学年・カナ以外）にチェックがあるのに、カナにチェックがない人 */
+  function isMissingMaster(i) {
+    var c = S.data.cols, j, col;
+    if (c.kana < 0 || S.chk.ev[c.kana][i]) { return false; }
+    for (j = 0; j < c.events.length; j++) {
+      col = c.events[j];
+      if (col !== c.kana && S.chk.ev[col][i]) { return true; }
+    }
+    return false;
+  }
+  function missingMasterIds() {
+    var out = [], i, id;
+    if (S.data.cols.kana < 0) { return out; }
+    for (i = 0; i < S.order.length; i++) {
+      id = S.order[i];
+      if (isMissingMaster(id)) { out.push(id); }
+    }
+    return out;
+  }
+  function openMissing() {
+    var ids = missingMasterIds(), d = S.data, c = d.cols, h, i, nm;
+    if (!ids.length) { return; }
+    h = '<h2>マスター未提出者（' + ids.length + '人）</h2><ul class="misslist">';
+    for (i = 0; i < ids.length; i++) {
+      nm = d.rows[ids[i]][c.kana] || d.rows[ids[i]][c.name];
+      h += '<li>' + esc(nm) + '</li>';
+    }
+    h += '</ul><div class="btns"><button type="button" id="mCancel">閉じる</button></div>';
+    openModal(h);
+    $('mCancel').onclick = closeModal;
+  }
+
   function stateClass(i, c) {
     if (c < 0) { return S.chk.overall[i] ? 'on' : ''; }
     var on = S.chk.ev[c][i];
-    if (!on) { return ''; }
+    if (!on) { return (c === S.data.cols.kana && isMissingMaster(i)) ? 'miss' : ''; }
     return isPlanned(S.data.rows[i][c]) ? 'on' : 'warn';
   }
   function markHtml(i, c) {
@@ -587,7 +622,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       if (ki >= 0) { cnt[gi][ki]++; colT[ki]++; }
       rowT[gi]++; all++;
     }
-    h.push('<div class="sumh">' + esc(c.kana >= 0 ? d.headers[c.kana] : '全体') + ' のチェック数</div>');
+    h.push('<div class="sumh">マスターのチェック数</div>');
     h.push('<table class="sum"><thead><tr><th>' + (c.grade >= 0 ? esc(d.headers[c.grade]) : '') + '</th>');
     if (c.kubun >= 0) { for (j = 0; j < kk.length; j++) { h.push('<th>' + esc(kk[j]) + '</th>'); } }
     h.push('<th>合計</th></tr></thead><tbody>');
@@ -602,7 +637,11 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       h.push('<td class="num">' + all + '</td></tr>');
     }
     h.push('</tbody></table>');
-    h.push('<div class="sumh">項目ごとのチェック数</div><table class="sum"><tbody>');
+    var miss = missingMasterIds();
+    h.push('<div class="sumh">マスター未提出者</div><table class="sum"><tbody>');
+    h.push('<tr><td class="gn">人数</td><td class="num' + (miss.length ? ' missbtn" id="bMiss' : '') + '">' + miss.length + '</td></tr>');
+    h.push('</tbody></table>');
+    h.push('<div class="sumh">教科ごとのチェック数</div><table class="sum"><tbody>');
     for (j = 0; j < c.events.length; j++) {
       if (c.events[j] === c.kana) { continue; }
       n = 0;
@@ -737,13 +776,6 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       download(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), baseName() + '_結果_' + stamp() + '.xlsx');
     } catch (e) { toast('xlsx出力に失敗: ' + e.message); }
   }
-  function exportCsv() {
-    try {
-      var ws = XLSX.utils.aoa_to_sheet(buildAoa());
-      var csv = '\uFEFF' + XLSX.utils.sheet_to_csv(ws);
-      download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), baseName() + '_結果_' + stamp() + '.csv');
-    } catch (e) { toast('CSV出力に失敗: ' + e.message); }
-  }
 
   /* ---------- イベント ---------- */
   function pickFile() { $('file').click(); }
@@ -753,7 +785,6 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
   function init() {
     onTap($('bLoad'), pickFile);
     onTap($('bXlsx'), exportXlsx);
-    onTap($('bCsv'), exportCsv);
     onTap($('bSet'), function () { openSetup(false); });
     onTap($('bUndo'), undo);
     onTap($('bReset'), openReset);
@@ -772,6 +803,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     onTap($('list'), function (e) {
       var b = e.target;
       if (b.id === 'bLoad2') { pickFile(); return; }
+      if (b.id === 'bMiss' || (b.closest && b.closest('#bMiss'))) { openMissing(); return; }
       var td = b.closest ? b.closest('td[data-c]') : null;
       if (!td || td.getAttribute('data-ro')) { return; }   // 項目タブの氏名・連動列は表示のみ
       var tr = td.parentNode;
