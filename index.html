@@ -70,7 +70,16 @@ tr td.warn small { color: #5d4037; }
 tr td.miss { background: #e53935; color: #fff; }
 table.sum td.missbtn { background: #ffebee; color: #c62828; text-decoration: underline; cursor: pointer; touch-action: manipulation; }
 #mbox ul.misslist { list-style: none; margin: 8px 0 0; padding: 0; }
-#mbox ul.misslist li { padding: 10px 12px; border-bottom: 1px solid #eceff1; font-size: 20px; color: #c62828; font-weight: bold; }
+#flt { display: none; padding: 6px; background: #dfe5e8; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+#flt.on { display: -webkit-flex; display: flex; }
+#flt button { -webkit-flex: 1 1 0; flex: 1 1 0; margin-right: 6px; min-height: 44px; font-size: 16px; background: #fff; }
+#flt button:last-child { margin-right: 0; }
+#flt button.sel { background: #1565c0; color: #fff; border-color: #0d47a1; font-weight: bold; }
+.mbar { padding: 6px; background: #f5f7f8; border-bottom: 1px solid #cfd8dc; }
+.mbar button { width: 100%; background: #fff; color: #1565c0; border-color: #1565c0; font-weight: bold; }
+.ebtn { min-height: 36px; min-width: 52px; padding: 0 10px; font-size: 14px; background: #fff; color: #1565c0; border: 1px solid #1565c0; border-radius: 6px; vertical-align: middle; }
+#mbox ul.misslist .ebtn { margin-left: 8px; }
+#mbox ul.misslist li { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid #eceff1; font-size: 20px; color: #c62828; font-weight: bold; }
 table.evmode { table-layout: fixed; }
 table.evmode th, table.evmode td { width: 50%; overflow: hidden; text-overflow: ellipsis; }
 table.evmode td { height: 76px; }
@@ -112,6 +121,7 @@ table.evmode td.mk { font-size: 24px; min-width: 0; }
   </div>
   <div id="books"></div>
   <div id="tabs"></div>
+  <div id="flt"></div>
   <div id="idx"><div id="gyo"></div><input id="q" type="search" placeholder="氏名・フリガナ検索" autocomplete="off" autocorrect="off" autocapitalize="off"></div>
   <div id="sub"></div>
   <div id="list"></div>
@@ -157,6 +167,8 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     meta: [],
     order: [],
     gyo: -1, ch: '', q: '',
+    flt: 'all',   // 'all' | 'checked' | 'unchecked'
+    lastTap: null,
     undo: null
   };
 
@@ -227,7 +239,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       if (ix) {
         var o = JSON.parse(ix);
         S.books = o.books || []; S.cur = o.cur;
-      } else {
+    } else {
         var old = localStorage.getItem(OLD_D);   // 旧形式からの移行
         if (old) {
           var id = newId(), od = JSON.parse(old), oc = localStorage.getItem(OLD_C);
@@ -258,14 +270,15 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
   }
   function ensureChk() {
     var n = S.data.rows.length, i, c, ev;
-    if (!S.chk) { S.chk = { overall: [], ev: {}, tab: 'all' }; }
+    if (!S.chk) { S.chk = { overall: [], ev: {}, tab: 'all', multi: [] }; }
+    if (!S.chk.multi) { S.chk.multi = []; }
     if (!S.chk.overall || S.chk.overall.length !== n) { S.chk.overall = zeros(n); }
     ev = S.chk.ev = S.chk.ev || {};
     for (i = 0; i < S.data.cols.checks.length; i++) {
       c = S.data.cols.checks[i];
       if (!ev[c] || ev[c].length !== n) { ev[c] = zeros(n); }
     }
-    if (S.chk.tab !== 'all' && S.chk.tab !== 'sum' && S.data.cols.events.indexOf(Number(S.chk.tab)) < 0) { S.chk.tab = 'all'; }
+    if (S.chk.tab !== 'all' && S.chk.tab !== 'sum' && S.chk.tab !== 'multi' && S.data.cols.events.indexOf(Number(S.chk.tab)) < 0) { S.chk.tab = 'all'; }
   }
 
   /* ---------- ファイル（ブック）切替・削除 ---------- */
@@ -393,46 +406,77 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     if ($('mCancel')) { $('mCancel').onclick = closeModal; }
   }
 
-  /* ---------- 人の追加（イレギュラー対応） ---------- */
-  function fixedSelect(id, list) {
-    var h = '<select id="' + id + '"><option value="">（未選択）</option>', i;
-    for (i = 0; i < list.length; i++) { h += '<option>' + esc(list[i]) + '</option>'; }
+  /* ---------- 人の追加・編集（イレギュラー対応） ---------- */
+  function isAdded(row) {
+    return S.data.cols.num >= 0 && row[S.data.cols.num] === '追加';
+  }
+  function fixedSelect(id, list, val) {
+    var h = '<select id="' + id + '"><option value="">（未選択）</option>', i, sel;
+    for (i = 0; i < list.length; i++) {
+      sel = (val === list[i]) ? ' selected' : '';
+      h += '<option' + sel + '>' + esc(list[i]) + '</option>';
+    }
     return h + '</select>';
   }
-  function openAdd() {
-    var d = S.data, c, h;
+  function trimStr(s) { return String(s == null ? '' : s).replace(/^\s+|\s+$/g, ''); }
+  function toKata(s) {
+    return String(s == null ? '' : s).replace(/[\u3041-\u3096]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 0x60); });
+  }
+  function isKataOnly(s) { return /^[\u30A0-\u30FF\s\u3000]+$/.test(s); }
+  function openPersonModal(editId) {
+    var d = S.data, c, h, isEdit = (editId >= 0), curRow = isEdit ? d.rows[editId] : null;
     if (!d) { return; }
     c = d.cols;
-    h = '<h2>人を追加</h2>' +
-      '<label class="row">' + esc(d.headers[c.name]) + '（空欄可）</label><input type="text" id="aName" maxlength="40">';
-    if (c.kana >= 0) { h += '<label class="row">' + esc(d.headers[c.kana]) + '</label><input type="text" id="aKana" maxlength="40">'; }
-    if (c.kubun >= 0) { h += '<label class="row">' + esc(d.headers[c.kubun]) + '</label>' + fixedSelect('aKubun', KUBUN); }
-    if (c.grade >= 0) { h += '<label class="row">' + esc(d.headers[c.grade]) + '</label>' + fixedSelect('aGrade', GRADES); }
-    h += '<p>' + (c.num >= 0 ? esc(d.headers[c.num]) + '欄に「追加」と入ります。' : '') + '登録後の編集はできません。</p>' +
-      '<div class="btns"><button type="button" id="mCancel">キャンセル</button><button type="button" class="primary" id="aOk">追加</button></div>';
+    var vName = curRow ? curRow[c.name] : '';
+    var vKana = (curRow && c.kana >= 0) ? curRow[c.kana] : '';
+    var vKubun = (curRow && c.kubun >= 0) ? curRow[c.kubun] : '';
+    var vGrade = (curRow && c.grade >= 0) ? curRow[c.grade] : '';
+    h = '<h2>' + (isEdit ? '追加生徒を編集' : '人を追加') + '</h2>' +
+      '<label class="row">' + esc(d.headers[c.name]) + '（空欄可）</label><input type="text" id="aName" maxlength="40" value="' + esc(vName) + '">';
+    if (c.kana >= 0) { h += '<label class="row">' + esc(d.headers[c.kana]) + '（必須）</label><input type="text" id="aKana" maxlength="40" value="' + esc(vKana) + '">'; }
+    if (c.kubun >= 0) { h += '<label class="row">' + esc(d.headers[c.kubun]) + '（空欄可）</label>' + fixedSelect('aKubun', KUBUN, vKubun); }
+    if (c.grade >= 0) { h += '<label class="row">' + esc(d.headers[c.grade]) + '（空欄可）</label>' + fixedSelect('aGrade', GRADES, vGrade); }
+    h += '<p>' + (c.num >= 0 ? esc(d.headers[c.num]) + '欄に「追加」と入ります。' : '') + (isEdit ? '' : '追加した生徒はあとから編集できます。') + '</p>' +
+      '<div class="btns"><button type="button" id="mCancel">キャンセル</button><button type="button" class="primary" id="aOk">' + (isEdit ? '保存' : '追加') + '</button></div>';
     openModal(h);
     $('mCancel').onclick = closeModal;
     $('aOk').onclick = function () {
-      var trim = function (s) { return String(s || '').replace(/^\s+|\s+$/g, ''); };
-      var nm = trim($('aName').value), kn = $('aKana') ? trim($('aKana').value) : '';
-      if (!nm && !kn) { toast('氏名かカナのどちらかを入力してください'); return; }
-      var row = [], i, k;
-      for (i = 0; i < d.headers.length; i++) { row.push(''); }
-      row[c.name] = nm;
-      if (c.kana >= 0) { row[c.kana] = kn; }
-      if (c.kubun >= 0) { row[c.kubun] = $('aKubun').value; }
-      if (c.grade >= 0) { row[c.grade] = $('aGrade').value; }
-      if (c.num >= 0) { row[c.num] = '追加'; }
-      d.rows.push(row);
-      S.chk.overall.push(0);
-      for (k in S.chk.ev) { if (S.chk.ev.hasOwnProperty(k)) { S.chk.ev[k].push(0); } }
-      buildMeta();
-      saveData(); saveChk();
-      closeModal();
-      renderIdx(); renderList();
-      toast((nm || kn) + ' さんを追加しました');
+      var nm = trimStr($('aName').value), kn = $('aKana') ? toKata(trimStr($('aKana').value)) : '';
+      if (c.kana >= 0 && !kn) { toast(d.headers[c.kana] + 'を入力してください'); return; }
+      if (c.kana >= 0 && !isKataOnly(kn)) { toast(d.headers[c.kana] + 'はカタカナで入力してください'); return; }
+      if (c.kana < 0 && !nm) { toast(d.headers[c.name] + 'を入力してください'); return; }
+      var row, i, k;
+      if (isEdit) {
+        row = curRow;
+        row[c.name] = nm;
+        if (c.kana >= 0) { row[c.kana] = kn; }
+        if (c.kubun >= 0) { row[c.kubun] = $('aKubun').value; }
+        if (c.grade >= 0) { row[c.grade] = $('aGrade').value; }
+        buildMeta();
+        saveData();
+        closeModal();
+        renderIdx(); renderList();
+        toast((kn || nm) + ' さんを更新しました');
+    } else {
+        row = [];
+        for (i = 0; i < d.headers.length; i++) { row.push(''); }
+        row[c.name] = nm;
+        if (c.kana >= 0) { row[c.kana] = kn; }
+        if (c.kubun >= 0) { row[c.kubun] = $('aKubun').value; }
+        if (c.grade >= 0) { row[c.grade] = $('aGrade').value; }
+        if (c.num >= 0) { row[c.num] = '追加'; }
+        d.rows.push(row);
+        S.chk.overall.push(0);
+        for (k in S.chk.ev) { if (S.chk.ev.hasOwnProperty(k)) { S.chk.ev[k].push(0); } }
+        buildMeta();
+        saveData(); saveChk();
+        closeModal();
+        renderIdx(); renderList();
+        toast((kn || nm) + ' さんを追加しました');
+      }
     };
   }
+  function openAdd() { openPersonModal(-1); }
   function dispName(row) {
     var n = row[S.data.cols.name];
     if (n) { return esc(n); }
@@ -471,17 +515,26 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
   }
 
   /* ---------- 表示 ---------- */
-  function resetView() { S.gyo = -1; S.ch = ''; S.q = ''; $('q').value = ''; }
+  function resetView() { S.gyo = -1; S.ch = ''; S.q = ''; S.flt = 'all'; S.lastTap = null; $('q').value = ''; }
   function curTab() { return S.chk ? S.chk.tab : 'all'; }
 
   function render() {
     var has = !!S.data;
     $('books').style.display = S.books.length ? 'block' : 'none';
     $('tabs').style.display = has ? '' : 'none';
+    $('flt').className = (has && curTab() !== 'sum') ? 'on' : '';
     $('idx').style.display = (has && curTab() !== 'sum') ? '' : 'none';
     $('bXlsx').disabled = $('bSet').disabled = $('bAdd').disabled = !has;
     $('bUndo').disabled = !S.undo;
-    renderBooks(); renderTabs(); renderIdx(); renderCounter(); renderList();
+    renderBooks(); renderTabs(); renderFlt(); renderIdx(); renderCounter(); renderList();
+  }
+  function renderFlt() {
+    if (!S.data || curTab() === 'sum') { return; }
+    var opts = [['all', 'すべて表示'], ['checked', '受験者のみ表示'], ['unchecked', '未受験者表示']], h = '', i;
+    for (i = 0; i < opts.length; i++) {
+      h += '<button type="button" data-f="' + opts[i][0] + '"' + (S.flt === opts[i][0] ? ' class="sel"' : '') + '>' + opts[i][1] + '</button>';
+    }
+    $('flt').innerHTML = h;
   }
 
   function renderBooks() {
@@ -495,13 +548,18 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
 
   function renderTabs() {
     if (!S.data) { return; }
-    var t = String(curTab());
-    var h = '<button type="button" data-t="all"' + (t === 'all' ? ' class="sel"' : '') + '>全体一覧</button>', i, c;
-    for (i = 0; i < S.data.cols.events.length; i++) {
-      c = S.data.cols.events[i];
-      h += '<button type="button" data-t="' + c + '"' + (t === String(c) ? ' class="sel"' : '') + '>' + esc(c === S.data.cols.kana ? 'マスター' : S.data.headers[c]) + '</button>';
+    var t = String(curTab()), c = S.data.cols, i, col, evs = c.events;
+    var h = '<button type="button" data-t="all"' + (t === 'all' ? ' class="sel"' : '') + '>全体一覧</button>';
+    if (c.kana >= 0 && evs.indexOf(c.kana) >= 0) {
+      h += '<button type="button" data-t="' + c.kana + '"' + (t === String(c.kana) ? ' class="sel"' : '') + '>マスター</button>';
     }
     h += '<button type="button" data-t="sum"' + (t === 'sum' ? ' class="sel sumtab"' : ' class="sumtab"') + '>集計</button>';
+    h += '<button type="button" data-t="multi"' + (t === 'multi' ? ' class="sel"' : '') + '>まとめて表示</button>';
+    for (i = 0; i < evs.length; i++) {
+      col = evs[i];
+      if (col === c.kana) { continue; }
+      h += '<button type="button" data-t="' + col + '"' + (t === String(col) ? ' class="sel"' : '') + '>' + esc(S.data.headers[col]) + '</button>';
+    }
     $('tabs').innerHTML = h;
   }
 
@@ -528,7 +586,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
   function renderCounter() {
     if (!S.data) { $('cLabel').textContent = '参加人数'; $('cNum').textContent = '0'; return; }
     var t = curTab();
-    if (t === 'all' || t === 'sum') {
+    if (t === 'all' || t === 'sum' || t === 'multi') {
       $('cLabel').textContent = '全体 参加人数';
       $('cNum').textContent = countOf(S.chk.overall);
     } else {
@@ -537,10 +595,20 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     }
   }
 
+  function hasAnyCheck(i) {
+    if (S.chk.overall[i]) { return true; }
+    var chs = S.data.cols.checks, j;
+    for (j = 0; j < chs.length; j++) {
+      if (S.chk.ev[chs[j]] && S.chk.ev[chs[j]][i]) { return true; }
+    }
+    return false;
+  }
   function visibleRows() {
     var out = [], i, m, id, q = S.q ? squash(toHira(S.q)).toLowerCase() : '';
     for (i = 0; i < S.order.length; i++) {
       id = S.order[i]; m = S.meta[id];
+      if (S.flt === 'checked' && !hasAnyCheck(id)) { continue; }
+      if (S.flt === 'unchecked' && hasAnyCheck(id)) { continue; }
       if (S.gyo >= 0 && m.g !== S.gyo) { continue; }
       if (S.ch && m.c !== S.ch) { continue; }
       if (q && m.s.indexOf(q) < 0) { continue; }
@@ -568,21 +636,42 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     }
     return out;
   }
-  function openMissing() {
-    var ids = missingMasterIds(), d = S.data, c = d.cols, h, i, nm;
+  /* 生徒区分・学年が未入力の判定 */
+  function isMissingField(i, col) {
+    return col >= 0 && trimStr(S.data.rows[i][col]) === '';
+  }
+  function isMissingInfo(i) {
+    var c = S.data.cols;
+    return (c.kubun >= 0 && isMissingField(i, c.kubun)) || (c.grade >= 0 && isMissingField(i, c.grade));
+  }
+  function missingInfoIds() {
+    var out = [], i, id;
+    for (i = 0; i < S.order.length; i++) {
+      id = S.order[i];
+      if (isMissingInfo(id)) { out.push(id); }
+    }
+    return out;
+  }
+  function openMissingList(title, ids, allowEdit) {
+    var d = S.data, c = d.cols, h, i, id, nm, eb;
     if (!ids.length) { return; }
-    h = '<h2>マスター未提出者（' + ids.length + '人）</h2><ul class="misslist">';
+    h = '<h2>' + esc(title) + '（' + ids.length + '人）</h2><ul class="misslist">';
     for (i = 0; i < ids.length; i++) {
-      nm = d.rows[ids[i]][c.kana] || d.rows[ids[i]][c.name];
-      h += '<li>' + esc(nm) + '</li>';
+      id = ids[i];
+      nm = (c.kana >= 0 ? d.rows[id][c.kana] : '') || d.rows[id][c.name];
+      eb = (allowEdit && isAdded(d.rows[id])) ? '<button type="button" class="ebtn" data-edit="' + id + '">編集</button>' : '';
+      h += '<li><span>' + esc(nm) + '</span>' + eb + '</li>';
     }
     h += '</ul><div class="btns"><button type="button" id="mCancel">閉じる</button></div>';
     openModal(h);
     $('mCancel').onclick = closeModal;
   }
+  function openMissing() { openMissingList('マスター未提出者', missingMasterIds(), false); }
+  function openMissingInfo() { openMissingList('生徒情報未入力者', missingInfoIds(), true); }
 
   function stateClass(i, c) {
     if (c < 0) { return S.chk.overall[i] ? 'on' : ''; }
+    if ((c === S.data.cols.kubun || c === S.data.cols.grade) && isMissingField(i, c)) { return 'miss'; }
     var on = S.chk.ev[c][i];
     if (!on) { return (c === S.data.cols.kana && isMissingMaster(i)) ? 'miss' : ''; }
     return isPlanned(S.data.rows[i][c]) ? 'on' : 'warn';
@@ -590,6 +679,9 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
   function markHtml(i, c) {
     var v = S.data.rows[i][c];
     if (c === S.data.cols.grade) { return esc(normGrade(v)); }
+    if (c === S.data.cols.num && isAdded(S.data.rows[i])) {
+      return '<button type="button" class="ebtn" data-edit="' + i + '">編集</button>';
+    }
     return esc(v);
   }
 
@@ -612,7 +704,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
   function renderSummary(box) {
     var d = S.data, c = d.cols, h = [], i, j, gi, ki, n;
     var src = c.kana >= 0 ? S.chk.ev[c.kana] : S.chk.overall;
-    var gk = axisKeys(c.grade, GRADES), kk = axisKeys(c.kubun, KUBUN);
+    var gk = axisKeys(c.grade, GRADES.slice().reverse()), kk = axisKeys(c.kubun, KUBUN);
     var cnt = [], rowT = zeros(gk.length), colT = zeros(kk.length), all = 0;
     for (i = 0; i < gk.length; i++) { cnt.push(zeros(kk.length)); }
     for (i = 0; i < d.rows.length; i++) {
@@ -641,6 +733,10 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     h.push('<div class="sumh">マスター未提出者</div><table class="sum"><tbody>');
     h.push('<tr><td class="gn">人数</td><td class="num' + (miss.length ? ' missbtn" id="bMiss' : '') + '">' + miss.length + '</td></tr>');
     h.push('</tbody></table>');
+    var missInfo = missingInfoIds();
+    h.push('<div class="sumh">生徒情報未入力者</div><table class="sum"><tbody>');
+    h.push('<tr><td class="gn">人数</td><td class="num' + (missInfo.length ? ' missbtn" id="bMissInfo' : '') + '">' + missInfo.length + '</td></tr>');
+    h.push('</tbody></table>');
     h.push('<div class="sumh">教科ごとのチェック数</div><table class="sum"><tbody>');
     for (j = 0; j < c.events.length; j++) {
       if (c.events[j] === c.kana) { continue; }
@@ -651,6 +747,30 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     h.push('</tbody></table><div class="note">チェック済み人数の集計です（読み取り専用）</div>');
     box.innerHTML = h.join('');
     box.scrollTop = 0;
+  }
+
+  /* ---------- まとめて表示する教科の選択 ---------- */
+  function openMultiSelect() {
+    var d = S.data, evs = d.cols.events, sel = S.chk.multi || [], h = '<h2>まとめて表示する教科</h2>', i, col, lbl;
+    for (i = 0; i < evs.length; i++) {
+      col = evs[i];
+      lbl = col === d.cols.kana ? 'マスター（' + d.headers[col] + '）' : d.headers[col];
+      h += '<label class="cb"><input type="checkbox" data-m="1" value="' + col + '"' + (sel.indexOf(col) >= 0 ? ' checked' : '') + '>' + esc(lbl) + '</label>';
+    }
+    h += '<div class="btns"><button type="button" id="mCancel">キャンセル</button><button type="button" class="primary" id="mMultiOk">決定</button></div>';
+    openModal(h);
+    $('mCancel').onclick = closeModal;
+    $('mMultiOk').onclick = function () {
+      var boxes = $('mbox').querySelectorAll('input[data-m]'), out = [], j;
+      for (j = 0; j < boxes.length; j++) {
+        if (boxes[j].checked) { out.push(parseInt(boxes[j].value, 10)); }
+      }
+      if (!out.length) { toast('1つ以上選択してください'); return; }
+      S.chk.multi = out;
+      saveChk();
+      closeModal();
+      renderList();
+    };
   }
 
   function renderList() {
@@ -674,6 +794,28 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
           c = chs[j];
           ro = lk.indexOf(c) >= 0 ? ' data-ro="1"' : '';   // 連動列はカナに従う（直接は変更不可）
           h.push('<td class="mk ' + stateClass(id, c) + '" data-c="' + c + '" data-b="mk"' + ro + '>' + markHtml(id, c) + '</td>');
+        }
+        h.push('</tr>');
+      }
+    } else if (t === 'multi') {
+      var mcols = S.chk.multi || [];
+      h.push('<div class="mbar"><button type="button" id="bMultiSel">表示する教科を選ぶ（' + mcols.length + '件）</button></div>');
+      if (!mcols.length) {
+        h.push('<div class="empty">「表示する教科を選ぶ」から表示したい教科を選んでください</div>');
+        box.innerHTML = h.join('');
+        box.scrollTop = 0;
+        return;
+      }
+      h.push('<table><thead><tr><th>' + esc(d.headers[d.cols.name]) + '</th>');
+      for (j = 0; j < mcols.length; j++) { h.push('<th>' + esc(d.headers[mcols[j]]) + '</th>'); }
+      h.push('</tr></thead><tbody>');
+      for (i = 0; i < ids.length; i++) {
+        id = ids[i]; row = d.rows[id];
+        kn = d.cols.kana >= 0 ? '<small>' + esc(row[d.cols.kana]) + '</small>' : '';
+        h.push('<tr data-i="' + id + '"><td class="nm ' + stateClass(id, -1) + '" data-c="-1" data-b="nm" data-ro="1">' + dispName(row) + kn + '</td>');
+        for (j = 0; j < mcols.length; j++) {
+          c = mcols[j];
+          h.push('<td class="mk ' + stateClass(id, c) + '" data-c="' + c + '" data-b="mk">' + markHtml(id, c) + '</td>');
         }
         h.push('</tr>');
       }
@@ -705,10 +847,8 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
   }
 
   /* フリガナ列のチェックに連動して、設定した列（生徒区分・生徒番号・学年など）も同じ状態にする */
-  function toggle(id, c) {
-    var arr = c < 0 ? S.chk.overall : S.chk.ev[c];
-    if (!arr) { return; }
-    var next = arr[id] ? 0 : 1, cols = [c], items = [], L = S.data.cols.link || [], i, a;
+  function applyToggle(id, c, next) {
+    var cols = [c], items = [], L = S.data.cols.link || [], i, a;
     if (L.length && S.data.cols.kana >= 0 && c === S.data.cols.kana) {
       for (i = 0; i < L.length; i++) { if (L[i] !== c && S.chk.ev[L[i]]) { cols.push(L[i]); } }
     }
@@ -722,6 +862,27 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     paintRow(id);
     renderCounter();
     $('bUndo').disabled = false;
+  }
+  function toggle(id, c) {
+    var arr = c < 0 ? S.chk.overall : S.chk.ev[c];
+    if (!arr) { return; }
+    if (!arr[id]) {
+      S.lastTap = null;
+      applyToggle(id, c, 1);
+      return;
+    }
+    // すでにチェック済みのセルを取り消す場合は、ダブルタップで確認ポップアップを出す
+    var now = Date.now(), lt = S.lastTap;
+    if (lt && lt.id === id && lt.c === c && (now - lt.t) <= 450) {
+      S.lastTap = null;
+      openModal('<h2>確認</h2><p>入力を取り消しますか？</p>' +
+        '<div class="btns"><button type="button" id="mCancel">いいえ</button>' +
+        '<button type="button" class="primary" id="uOk">はい</button></div>');
+      $('mCancel').onclick = closeModal;
+      $('uOk').onclick = function () { closeModal(); applyToggle(id, c, 0); };
+    } else {
+      S.lastTap = { id: id, c: c, t: now };
+    }
   }
   function undo() {
     var u = S.undo;
@@ -803,17 +964,31 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     onTap($('list'), function (e) {
       var b = e.target;
       if (b.id === 'bLoad2') { pickFile(); return; }
+      if (b.id === 'bMultiSel') { openMultiSelect(); return; }
+      var eb = b.closest ? b.closest('button[data-edit]') : null;
+      if (eb) { openPersonModal(parseInt(eb.getAttribute('data-edit'), 10)); return; }
       if (b.id === 'bMiss' || (b.closest && b.closest('#bMiss'))) { openMissing(); return; }
+      if (b.id === 'bMissInfo' || (b.closest && b.closest('#bMissInfo'))) { openMissingInfo(); return; }
       var td = b.closest ? b.closest('td[data-c]') : null;
       if (!td || td.getAttribute('data-ro')) { return; }   // 項目タブの氏名・連動列は表示のみ
       var tr = td.parentNode;
       toggle(parseInt(tr.getAttribute('data-i'), 10), parseInt(td.getAttribute('data-c'), 10));
     });
+    onTap($('mbox'), function (e) {
+      var eb = e.target.closest ? e.target.closest('button[data-edit]') : null;
+      if (eb) { openPersonModal(parseInt(eb.getAttribute('data-edit'), 10)); }
+    });
+    onTap($('flt'), function (e) {
+      var b = btnOf(e);
+      if (!b) { return; }
+      S.flt = b.getAttribute('data-f');
+      renderFlt(); renderList();
+    });
     onTap($('tabs'), function (e) {
       var b = btnOf(e);
       if (!b) { return; }
       var t = b.getAttribute('data-t');
-      S.chk.tab = (t === 'all' || t === 'sum') ? t : Number(t);
+      S.chk.tab = (t === 'all' || t === 'sum' || t === 'multi') ? t : Number(t);
       saveChk(); render();
     });
     onTap($('gyo'), function (e) {
