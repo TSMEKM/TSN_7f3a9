@@ -152,7 +152,7 @@ var XLSX={};function make_xlsx_lib(a){a.version="0.18.5",a.style_version="1.2.0"
 (function () {
   'use strict';
 
-  var APP_VER = 'ver.26.12.28-3';      // 表示バージョン
+  var APP_VER = 'ver.26.12.28-4';      // 表示バージョン
   var KEY_IDX = 'evcheck.books.v2';      // {cur, books:[{id,name}]}
   var KEY_DEV = 'evcheck.device.v1';     // 端末名（全ファイル共通）
   var KEY_D = 'evcheck.d.';              // + id : 名簿データ
@@ -337,21 +337,46 @@ var XLSX={};function make_xlsx_lib(a){a.version="0.18.5",a.style_version="1.2.0"
     var r = new FileReader();
     r.onload = function () {
       try {
-        var wb = XLSX.read(new Uint8Array(r.result), { type: 'array' });
-        var ws = wb.Sheets[wb.SheetNames[0]];
-        var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, blankrows: false });
-        if (aoa.length < 2) { toast('データ行がありません'); return; }
-        var w = 0, i, j;
-        for (i = 0; i < aoa.length; i++) { if (aoa[i].length > w) { w = aoa[i].length; } }
-        var headers = [], rows = [], row;
-        for (j = 0; j < w; j++) {
-          var h = String(aoa[0][j] == null ? '' : aoa[0][j]).replace(/^\s+|\s+$/g, '');
-          headers.push(h || ('列' + (j + 1)));
-        }
-        for (i = 1; i < aoa.length; i++) {
-          row = [];
-          for (j = 0; j < w; j++) { row.push(aoa[i][j] == null ? '' : String(aoa[i][j])); }
-          rows.push(row);
+        var wb = XLSX.read(new Uint8Array(r.result), { type: 'array', cellStyles: true });
+        var isResult = !!wb.Sheets['チェック結果'];
+        var ws = isResult ? wb.Sheets['チェック結果'] : wb.Sheets[wb.SheetNames[0]];
+        var headers = [], rows = [], row, w = 0, i, j, cell, restored = 0, chksArr = [];
+        if (isResult && ws && ws['!ref']) {
+          var rng = XLSX.utils.decode_range(ws['!ref']), rgb, hasVal, cMap;
+          w = rng.e.c - rng.s.c + 1;
+          for (j = 0; j < w; j++) {
+            cell = ws[XLSX.utils.encode_cell({ r: rng.s.r, c: rng.s.c + j })];
+            var hv = cell ? String(cell.w != null ? cell.w : (cell.v != null ? cell.v : '')).replace(/^\s+|\s+$/g, '') : '';
+            headers.push(hv || ('列' + (j + 1)));
+          }
+          for (i = rng.s.r + 1; i <= rng.e.r; i++) {
+            row = []; hasVal = false; cMap = {};
+            for (j = 0; j < w; j++) {
+              cell = ws[XLSX.utils.encode_cell({ r: i, c: rng.s.c + j })];
+              var cv = cell ? String(cell.w != null ? cell.w : (cell.v != null ? cell.v : '')) : '';
+              if (trimStr(cv) !== '') { hasVal = true; }
+              row.push(cv);
+              rgb = cellRgb(cell);
+              if (rgb === '43A047' || rgb === 'FDD835') { cMap[j] = 1; }
+            }
+            if (!hasVal) { continue; }
+            rows.push(row);
+            chksArr.push(cMap);
+          }
+          if (!rows.length) { toast('データ行がありません'); return; }
+        } else {
+          var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, blankrows: false });
+          if (aoa.length < 2) { toast('データ行がありません'); return; }
+          for (i = 0; i < aoa.length; i++) { if (aoa[i].length > w) { w = aoa[i].length; } }
+          for (j = 0; j < w; j++) {
+            var h = String(aoa[0][j] == null ? '' : aoa[0][j]).replace(/^\s+|\s+$/g, '');
+            headers.push(h || ('列' + (j + 1)));
+          }
+          for (i = 1; i < aoa.length; i++) {
+            row = [];
+            for (j = 0; j < w; j++) { row.push(aoa[i][j] == null ? '' : String(aoa[i][j])); }
+            rows.push(row);
+          }
         }
         var id = newId();
         S.books.push({ id: id, name: stripExt(f.name) || '名簿' });
@@ -360,11 +385,22 @@ var XLSX={};function make_xlsx_lib(a){a.version="0.18.5",a.style_version="1.2.0"
         S.chk = null;
         S.undo = null;
         ensureChk();
+        if (isResult && chksArr.length) {
+          var cols = S.data.cols, k, col;
+          for (i = 0; i < chksArr.length; i++) {
+            if (cols.name >= 0 && chksArr[i][cols.name]) { S.chk.overall[i] = 1; restored++; }
+            for (k = 0; k < cols.checks.length; k++) {
+              col = cols.checks[k];
+              if (chksArr[i][col]) { S.chk.ev[col][i] = 1; restored++; }
+            }
+          }
+        }
         buildMeta();
         resetView();
         saveData(); saveChk(); saveIdx();
         render();
         openSetup(true);
+        if (isResult) { toast('チェック状態を復元しました（' + restored + '件）'); }
       } catch (e) { toast('読み込みに失敗: ' + (e && e.message ? e.message : e)); }
     };
     r.onerror = function () { toast('ファイルを読めませんでした'); };
