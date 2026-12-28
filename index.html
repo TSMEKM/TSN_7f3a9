@@ -10,9 +10,10 @@
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
-body { font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; font-size: 18px; color: #222; background: #fff; -webkit-user-select: none; user-select: none; -webkit-text-size-adjust: 100%; }
+body { font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; font-size: 18px; color: #222; background: #fff; -webkit-text-size-adjust: 100%; }
+input, select, textarea { -webkit-user-select: text; user-select: text; touch-action: manipulation; }
 #app { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; height: 100%; }
-button { font: inherit; min-height: 48px; min-width: 48px; padding: 0 14px; border: 1px solid #90a4ae; border-radius: 8px; background: #eceff1; color: #263238; touch-action: manipulation; -webkit-appearance: none; }
+button { font: inherit; min-height: 48px; min-width: 48px; padding: 0 14px; border: 1px solid #90a4ae; border-radius: 8px; background: #eceff1; color: #263238; touch-action: manipulation; -webkit-appearance: none; -webkit-user-select: none; user-select: none; }
 button:active { background: #b0bec5; }
 button[disabled] { opacity: .35; }
 button.danger { color: #b71c1c; border-color: #e57373; }
@@ -59,8 +60,8 @@ table.sum tr.total td { background: #cfd8dc; font-weight: bold; }
 
 #list { -webkit-flex: 1 1 auto; flex: 1 1 auto; overflow: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
 table { border-collapse: separate; border-spacing: 0; width: 100%; }
-th { position: -webkit-sticky; position: sticky; top: 0; z-index: 3; background: #455a64; color: #fff; padding: 8px; text-align: center; font-size: 16px; white-space: nowrap; }
-td { height: 56px; padding: 4px 10px; border-bottom: 1px solid #cfd8dc; border-right: 1px solid #eceff1; background: #fff; touch-action: manipulation; }
+th { position: -webkit-sticky; position: sticky; top: 0; z-index: 3; background: #455a64; color: #fff; padding: 8px; text-align: center; font-size: 16px; white-space: nowrap; -webkit-user-select: none; user-select: none; }
+td { height: 56px; padding: 4px 10px; border-bottom: 1px solid #cfd8dc; border-right: 1px solid #eceff1; background: #fff; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 td { white-space: nowrap; }
 tr:nth-child(even) td { background: #f5f7f8; }
 td.nm { position: -webkit-sticky; position: sticky; left: 0; z-index: 2; font-size: 20px; min-width: 150px; border-right: 2px solid #90a4ae; }
@@ -152,7 +153,7 @@ var XLSX={};function make_xlsx_lib(a){a.version="0.18.5",a.style_version="1.2.0"
 (function () {
   'use strict';
 
-  var APP_VER = 'ver.26.12.28';        // 表示バージョン
+  var APP_VER = 'ver.26.12.28-2';      // 表示バージョン
   var KEY_IDX = 'evcheck.books.v2';      // {cur, books:[{id,name}]}
   var KEY_DEV = 'evcheck.device.v1';     // 端末名（全ファイル共通）
   var KEY_D = 'evcheck.d.';              // + id : 名簿データ
