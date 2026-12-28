@@ -1,4 +1,4 @@
-var C='evcheck-1798445272722';
+var C='evcheck-1798446494581';
 var U=['./','index.html','manifest.webmanifest'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(c){return Promise.all(U.map(function(u){return fetch(new Request(u,{cache:'reload'})).then(function(r){return c.put(u,r);});}));}).then(function(){return self.skipWaiting();}));});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==C;}).map(function(k){return caches.delete(k);}));}).then(function(){return self.clients.claim();}));});
